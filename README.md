@@ -25,7 +25,10 @@ Game thành phố đảo học tiếng Anh, phong cách GTA retro. Chạy trực
 - Điều khiển: cần gạt bên trái để đi; các nút bên phải: ⟲ ⟳ xoay camera (giữ để xoay liên tục), 🏃 bật/tắt chạy, ⤒ nhảy (trong xe là còi), ✊ đấm (trong xe là xuống xe). Chụm/mở 2 ngón để zoom. Các hành động (nói chuyện, vào nhà…) hiện thành nút ở giữa dưới màn hình.
 
 ## Điều khiển trên máy tính
-WASD / mũi tên: đi · Shift: chạy · Space: nhảy · E/R/T/Y: hành động · F: đấm / xuống xe · G: đèn xe · I: túi đồ · M: bản đồ · H: điện thoại · Esc: cài đặt · lăn chuột: zoom · giữ chuột phải kéo ngang: xoay camera.
+WASD / mũi tên: đi · Shift: chạy · Space: nhảy · E/R/T/Y: hành động · F: đấm / xuống xe · G: đèn xe · I: túi đồ · M: bản đồ · H: điện thoại · V: đổi góc nhìn (isometric / 3D sau lưng) · K: Studio làm phim · Esc: cài đặt · lăn chuột: zoom · giữ chuột phải kéo ngang: xoay camera.
+
+## Studio làm phim (phím K / nút 🎬)
+Dùng chính thành phố trong game để dựng phim hoạt hình 2.5D: thêm diễn viên (avatar của bạn, NPC gần nhất, người ngẫu nhiên), thêm cảnh quay bằng góc camera 3D hiện tại (camera đầu → camera cuối), gán hành động (đi / chạy tới điểm đánh dấu, nói thoại có phụ đề + giọng đọc, vẫy tay, ngồi, đấm...), bấm Phát thử hoặc Xuất video (.webm 1280×720). Dự án tự lưu trong trình duyệt, có thể Lưu file / Mở file .json.
 
 ## Lưu ý
 - Tiến độ được lưu **trên từng máy/trình duyệt** (3 ô lưu). Mỗi người chơi có tiến độ riêng.
@@ -34,4 +37,4 @@ WASD / mũi tên: đi · Shift: chạy · Space: nhảy · E/R/T/Y: hành độn
 - Kho từ CEFR mở rộng: xem `vocab/README.md`.
 
 ## Cập nhật game sau này
-Thay file `index.html` mới (Add file → Upload files → Commit). Mở `sw.js`, đổi `pho-tieng-anh-v1` thành `v2` (rồi `v3`…) để điện thoại tải bản mới thay vì bản đã lưu.
+Thay file `index.html` mới (Add file → Upload files → Commit). Mở `sw.js`, tăng số phiên bản (hiện là `pho-tieng-anh-v8`) để điện thoại tải bản mới thay vì bản đã lưu.
