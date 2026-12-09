@@ -4,9 +4,9 @@ Trình duyệt không thu được giọng đọc vào video, nên phần tiến
 
 ## Cách dùng
 
-1. Trong game, mở **Studio (phím K)**, đi theo 5 bước, rồi bấm **⏺ Quay & xuất**.
+1. Trong game, mở **Studio (phím K)**, đi theo 5 bước, rồi bấm **⏺ Xuất phim 1080p** (có thanh tiến độ, để đó làm việc khác được, đừng đóng tab).
    Trình duyệt sẽ tải về 3 file:
-   - video phim: `.mp4` nếu trình duyệt hỗ trợ, không thì `.webm`, chưa có tiếng
+   - video phim `.webm` 1920×1080, 30 khung/giây (nút "Xuất phim 1080p", dựng từng khung, không cần ngồi xem), chưa có tiếng. Nút "Quay trực tiếp" cũ vẫn còn (mp4/webm 1280×720)
    - `<tên>_timeline.json`: thời điểm, người nói, nội dung, cảm xúc của từng câu thoại
    - `<tên>.srt`: phụ đề
 2. Bấm đúp **`Tao_phim_MP4.bat`** rồi chọn file video. File timeline cùng tên sẽ được tự tìm.

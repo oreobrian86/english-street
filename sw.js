@@ -1,6 +1,6 @@
 /* Lưu game vào bộ nhớ đệm để mở nhanh và chơi được khi mất mạng.
    Mỗi lần cập nhật game, đổi số phiên bản bên dưới (v1 -> v2) để điện thoại tải bản mới. */
-const CACHE = 'pho-tieng-anh-v9';
+const CACHE = 'pho-tieng-anh-v10';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
