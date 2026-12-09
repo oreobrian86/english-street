@@ -28,7 +28,7 @@ Game thành phố đảo học tiếng Anh, phong cách GTA retro. Chạy trực
 WASD / mũi tên: đi · Shift: chạy · Space: nhảy · E/R/T/Y: hành động · F: đấm / xuống xe · G: đèn xe · I: túi đồ · M: bản đồ · H: điện thoại · V: đổi góc nhìn (isometric / 3D sau lưng) · K: Studio làm phim · Esc: cài đặt · lăn chuột: zoom · giữ chuột phải kéo ngang: xoay camera.
 
 ## Studio làm phim (phím K / nút 🎬)
-Dùng chính thành phố trong game để dựng phim hoạt hình 2.5D: thêm diễn viên (avatar của bạn, NPC gần nhất, người ngẫu nhiên), thêm cảnh quay bằng góc camera 3D hiện tại (camera đầu → camera cuối), gán hành động (đi / chạy tới điểm đánh dấu, nói thoại có phụ đề + giọng đọc, vẫy tay, ngồi, đấm...), bấm Phát thử hoặc Xuất video (.webm 1280×720). Dự án tự lưu trong trình duyệt, có thể Lưu file / Mở file .json.
+Làm phim hoạt hình 2.5D bằng chính thành phố trong game, theo quy trình: Ý tưởng → Copy form gửi Claude / ChatGPT viết kịch bản → dán kịch bản → Tự đạo diễn hoặc Copy form gửi Claude đạo diễn → sửa từng cảnh quay (cỡ cảnh, góc máy, chuyển động, xoá phông) → Quay & xuất (video + timeline + phụ đề). Muốn phim MP4 có giọng đọc thì chạy `studio_tool/Tao_phim_MP4.bat` (xem `studio_tool/README.md`).
 
 ## Lưu ý
 - Tiến độ được lưu **trên từng máy/trình duyệt** (3 ô lưu). Mỗi người chơi có tiến độ riêng.
@@ -37,4 +37,4 @@ Dùng chính thành phố trong game để dựng phim hoạt hình 2.5D: thêm 
 - Kho từ CEFR mở rộng: xem `vocab/README.md`.
 
 ## Cập nhật game sau này
-Thay file `index.html` mới (Add file → Upload files → Commit). Mở `sw.js`, tăng số phiên bản (hiện là `pho-tieng-anh-v8`) để điện thoại tải bản mới thay vì bản đã lưu.
+Thay file `index.html` mới (Add file → Upload files → Commit). Mở `sw.js`, tăng số phiên bản (hiện là `pho-tieng-anh-v9`) để điện thoại tải bản mới thay vì bản đã lưu.

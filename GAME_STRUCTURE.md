@@ -1,7 +1,7 @@
 # Phố Tiếng Anh: tổng hợp cấu trúc game
 
 Tài liệu này mô tả toàn bộ cấu trúc game để mang sang một phiên Claude khác (ví dụ tài khoản công ty) và làm tiếp mà không phải đọc lại từ đầu.
-Cập nhật: 09/12/2026 (bản sửa lỗi góc nhìn V + Studio làm phim, `sw.js` cache `pho-tieng-anh-v8`).
+Cập nhật: 09/12/2026, lần 2: góc nhìn V cùng style pixel với góc trên cao, Studio v2 làm phim theo kịch bản, `studio_tool`. `sw.js` cache `pho-tieng-anh-v9`.
 
 ---
 
@@ -20,6 +20,7 @@ Cập nhật: 09/12/2026 (bản sửa lỗi góc nhìn V + Studio làm phim, `sw
 | `sw.js` | Service worker: lưu cache để chơi offline. **Mỗi lần cập nhật phải tăng `CACHE`** (hiện `v8`) |
 | `manifest.webmanifest`, `icon-192.png`, `icon-512.png` | Cài như ứng dụng (PWA) |
 | `vocab/` | Kho từ CEFR mở rộng (tuỳ chọn) |
+| `studio_tool/` | Tool Python chạy trên máy (Windows): tạo giọng đọc cho từng câu thoại theo `*_timeline.json`, ghép vào video Studio, xuất MP4 (`Tao_phim_MP4.bat`, `studio_mux.py`) |
 | `README.md` | Hướng dẫn đưa lên GitHub Pages + điều khiển |
 | `GAME_STRUCTURE.md` | Tài liệu này |
 
@@ -76,73 +77,54 @@ Các số dòng dưới đây chỉ là mốc tương đối và sẽ lệch d�
 
 ## 4. Góc nhìn 3D (View3D), phím V
 
-- `MODE`: 0 = isometric, 1 = sau lưng lệch vai, 2 = góc nhìn thứ nhất. Canvas `#gl3` (WebGL) và `#ov3` (lớp chữ 2D).
-- **Tỉ lệ thật (mới):** `ZS = 1.35` kéo cao nhà, tầng, cửa và tường trong nhà. `PS = 0.62` thu nhỏ người (sprite chibi vẽ to). `RZ` là độ cao yên xe máy. Kết quả: người khoảng 1m7, cửa khoảng 2m3, tầng khoảng 3m, xe con thấp hơn người một chút, xe máy nhỏ hơn ô tô.
-- **Nhà:** tường dán texture mặt tiền (`World.facadeTex`), mái bằng dán texture, mái dốc dựng hình. Nhà chắn giữa camera và người chơi thì ẩn (`HID`).
-- **Xe (mới):** dựng 3D xếp lớp (voxel stacking). `stackBuild(spec)` cắt slab spec của `Vox.SMODELS` thành các lát ngang, ghép thành atlas texture, mỗi lát là một tấm phẳng đặt đúng độ cao (4 bản sao mỗi lát để không hở). Kết quả cache theo `v.key` trong `STK`. Xe không còn là tấm ảnh xoay theo camera, không còn chìm xuống đường.
-- **Đồ vật (mới):** mọi prop có `vk` / `tl` (đèn giao thông) dựng lưới 3D thật từ `Vox.PROPS` (`prims` → `meshOf`) theo đúng `vyaw`, nên không xoay theo camera và không lơ lửng. Cây, bụi vẫn là sprite quay về camera.
-- **Nội thất:** mọi đồ nội thất là lưới 3D. Vách (`pwall`), cửa phòng (`rdoor`), thang máy, cầu thang được kéo cao theo `ZK`. Ở trên lầu thì chỉ vẽ toà nhà đang đứng, có tường trong + trần (`shellMesh`), không nhìn thấy thế giới bên dưới.
-- **Cửa (mới):** `doorsGL`: kính tự động trượt 2 cánh sang 2 bên. Cửa 1 cánh / 2 cánh lật vào trong (khối thật).
-- **Đèn (mới):** `headlights`: chùm đèn pha hình quạt trên mặt đường, bóng đèn pha / hậu đúng vị trí, đèn phanh, vũng sáng đèn đường, cộng sáng (blend ONE, ONE). Phím G bật / tắt / tự động áp dụng cả trong 3D.
-- **Mưa / tuyết (mới):** hạt trong không gian thế giới quanh camera, rơi thẳng từ trên xuống (`Weather.drawSky3D`).
-- **Hiệu năng (mới):** bỏ vẽ vật ngoài khung hình (`vis`), giảm tầm xa (1700 / 1100 khi máy yếu), mỗi khung chỉ dựng tối đa 1 ô nền mới và 2 xe xếp lớp mới. Xoay camera mượt bằng `cam.yawT` (đích) + nội suy.
-- **API cho Studio:** `View3D.camOverride({e:[x,y,z], t:[x,y,z]})`, `camState()`, `hideMe(bool)`, `proj(x,y,z)`.
+- `MODE`: 0 = isometric, 1 = sau lưng lệch vai, 2 = góc nhìn thứ nhất. Canvas `#gl3` (WebGL1) và `#ov3` (lớp chữ 2D).
+- **Cùng style với góc trên cao (impostor):** xe, đồ vật, nội thất, người **không** dựng lưới 3D. Chúng là hình pixel vẽ bằng đúng thuật raytrace + viền mực + bảng màu của bản isometric, nhưng theo hướng và độ cao thật của camera tới từng vật:
+  - `Vox.render(prims, yaw, {s:1.25, el:độ})` và `Vox.srender(spec, yaw, 1.25, el, clip)` có thêm chế độ góc cao `el` (độ, lượng tử 10/20/30/42/56). `clip` cắt theo trục x mô hình, dùng để tách xe máy phần trước / sau.
+  - `Pix.render(cfg, anim, frame, yaw, pitch)` và `Game.cspr(..., pitch)`. Người đứng dùng pitch 30 (giống isometric). Người nằm / ngồi vẽ theo độ cao camera để nằm đúng trên ghế.
+  - `place()`: tấm hình đặt nghiêng vuông góc tia nhìn, dời về phía camera một đoạn R (nửa bề dày vật), thu nhỏ đúng phối cảnh `(D−R)/D`. Nhờ vậy hình đúng vị trí, đúng cỡ, không lún xuống đường, che khuất đúng.
+  - Cache `IMPC` (khoá: mẫu | góc | độ cao), giới hạn thời gian vẽ mỗi khung (`IMPT`). Chưa kịp vẽ thì mượn góc lệch 1 nấc. Vật quá nặng (tàu phà, đo >30ms) thì dùng lưới 3D (`HEAVY`).
+  - Xe máy có người: vẽ phần xe xa camera → người lái / người ngồi sau → phần xe gần camera (cùng cách ở isometric: `Traffic.spritePart`).
+- **Tỉ lệ:** `ZS = 1.35` kéo cao nhà / tầng / cửa / tường trong nhà. `PS = 0.62` thu nhỏ người. `RZ` là độ cao yên xe máy.
+- **Nhà:** tường dán texture mặt tiền, mái bằng dán texture, mái dốc dựng hình. Nhà chắn camera thì ẩn (`HID`). Tuyết trên mái (`snowRoof`), mặt đất phủ tuyết bằng uniform `WS` trong shader nền, vệt bánh xe (`snow3D`).
+- **Trên lầu:** chỉ vẽ toà nhà đang đứng + tường trong / trần (`shellMesh`).
+- **Cửa:** `doorsGL`: kính tự động mở khe giữa (giữ hình cửa gốc 2 bên). Cửa 1-2 cánh lật vào trong.
+- **Đèn:** `headlights` (blend cộng, giữ kênh alpha).
+- **Mưa / tuyết:** `Weather.drawSky3D` (hạt trong không gian thế giới).
+- **DoF (độ sâu trường ảnh):** khi `camOverride({..., dof:{fd, fr, mr}})`, cảnh vẽ vào framebuffer có depth texture (`WEBGL_depth_texture`), rồi `dofPass` làm mờ theo khoảng cách tới điểm lấy nét.
+- **API cho Studio:** `View3D.camOverride({e, t, fov, dof})`, `camState()`, `hideMe(bool)`, `proj(x,y,z)`.
 
----
+## 5. Studio v2: làm phim (phím K / nút 🎬)
 
-## 5. Studio làm phim (phím K / nút 🎬)
+Quy trình 5 tab, giống FrameForge / Faux:
+1. **Ý tưởng:** nhập ý tưởng + số nhân vật, thời lượng, ngôn ngữ thoại, giọng điệu → **Copy form viết kịch bản** (`scriptPrompt()`). Form ghi rõ danh sách địa điểm có trong game (`LOCS`), hành động được phép và mẫu trả lời.
+2. **Kịch bản:** dán kịch bản theo mẫu (`TIÊU ĐỀ:` / `NHÂN VẬT: - Tên | nam/nữ | ngoại hình` / `CẢNH n: mã địa điểm | thời gian | thời tiết` / `(hành động)` / `Tên: thoại [cảm xúc]`). `parse()` gán mã cho mỗi câu thoại (`C1-L0`...).
+3. **Đạo diễn:**
+   - **Tự đạo diễn** (`autoDirect`), luật quay dựng có sẵn: mở cảnh bằng EWS/WS góc cao; câu thoại đầu dùng 2S; sau đó shot / ngược shot qua vai (OTS) giữ trục 180°; câu cảm xúc dùng CU + push; chèn shot phản ứng; hành động di chuyển dùng FS + tracking; kết cảnh kéo ra WS. Mỗi shot có `note` giải thích lý do.
+   - **Copy form đạo diễn** (`directorPrompt`): kịch bản có mã thoại + kiến thức cỡ cảnh / góc / chuyển động / DoF + JSON mẫu. Claude chỉ được trả **mã thoại**, không được viết lại lời. `importDirector()` kiểm tra: bỏ mã lạ, báo đảo thứ tự, tự thêm shot cho câu bị bỏ sót.
+4. **Cảnh quay:** danh sách shot theo cảnh. Sửa được cỡ cảnh (EWS, WS, FS, MS, MCU, CU, ECU, 2S, OTS), góc (eye, high, low, bird), hướng (front, q, profile, back), chuyển động (static, push, pull, pan, orbit, crane, track), nhân vật, lấy nét, xoá phông, thời lượng, hành động; xem thử từng shot, nhân bản, đổi thứ tự, xoá.
+5. **Xuất:** phát toàn bộ phim (thời gian / thời tiết theo cảnh, dàn dựng vị trí tự động `block()`, camera tính theo cỡ cảnh `camFor()`), quay `MediaRecorder` 1280×720 (mp4 nếu Chrome hỗ trợ, không thì webm). Tải về: video + `*_timeline.json` (thời điểm thật của từng câu theo đồng hồ quay) + `.srt`. Sau đó chạy `studio_tool/Tao_phim_MP4.bat`: edge-tts (vi: HoaiMy / NamMinh, en: Jenny / Guy; cảm xúc chỉnh tốc độ / cao độ; không có mạng thì dùng giọng Windows) → FFmpeg ghép → `*_final.mp4`.
+- Dữ liệu lưu ở `localStorage['pta_studio2']`, lưu / mở dự án bằng `.json`.
 
-Module `Studio` nằm ngay trước `Game.init()`. Ý tưởng giống FrameForge nhưng dùng chính thế giới game.
+## 6. Những gì đã sửa
 
-- **Dự án:** `{name, shots[], actors[], aid}`, tự lưu `localStorage['pta_studio']`, Lưu / Mở file `.json`.
-- **Diễn viên:** `{id, name, cfg, x, y}`. Có thể lấy avatar người chơi, NPC gần nhất, hoặc người ngẫu nhiên (`People.randCfg`). Khi mở Studio, mỗi diễn viên được sinh thành một NPC `mode='studio'` (AI thường không điều khiển). Nút 📌 đặt diễn viên tại chỗ người chơi đứng.
-- **Cảnh (shot):** `{name, dur, title, cam0, cam1, pos:{actorId:[x,y,face]}, ev:[...]}`. Camera đầu / cuối lấy từ góc nhìn 3D hiện tại. Khi phát, camera nội suy mượt giữa 2 điểm.
-- **Hành động (ev):** `{a: actorId, act, at, dur, to:[x,y], say}`. `act` gồm idle, walk, run, say, wave, cheer, call, sip, photo, sit, punch, down, work, turn. Đích của walk / run / turn lấy từ "📍 Đánh dấu điểm". `say` hiện bong bóng + phụ đề và đọc bằng giọng trình duyệt (tự nhận tiếng Việt / Anh).
-- **Phát / xuất:** viền phim 16:9, ẩn HUD (`body.stplay`), ẩn người chơi. Xuất video bằng `MediaRecorder` từ một canvas 1280×720 ghép WebGL + lớp chữ, tải về file `.webm`. Giọng đọc TTS không ghi được vào video (giới hạn trình duyệt). Esc để dừng.
-- **Hướng phát triển nếu cần nặng hơn:** tách thành tool local (Electron / Python), đọc file `.json` của Studio, render lại cảnh bằng chính `index.html` trong trình duyệt headless rồi ghép tiếng bằng FFmpeg (giọng VieNeu / TTS local).
+**Lần 2 (09/12/2026)**
+- Góc nhìn V cùng style pixel với góc trên cao (xem mục 4). Hết xe bị sọc, người nằm ghế đúng, người lái xe máy không bị đè (tách xe trước / sau ở cả 2 góc nhìn).
+- Góc trên cao: xe đỗ / đồ vật không còn "xoay theo" khi xoay camera (không mượn hình lệch xa nữa, `Traffic.sprite`, `World.vspr`).
+- Cửa kính tự động: không vẽ cánh ra ngoài khung nên không đè lên tường, hình cửa gốc 2 bên vẫn giữ.
+- NPC quay mặt theo hướng thực sự đang bước (làm mượt), không còn nhìn vào tường rồi trôi ngang. Đi tới đích theo đường phố (`chaseTo`), không cắt thẳng xuyên nhà.
+- Bot người chơi: không xuyên nhà, ban đêm có thể đi cạy nhà (`startBurgle`). Gặp công an thì bị phạt tiền hoặc lao động công ích. Bot nói câu theo tình huống (mưa, tuyết, đêm, sáng, hết tiền, giàu, gặp người chơi, bị lái xe ẩu suýt tông) (`ctxLine`).
+- Giao thông: kẹt vòng giữa ngã tư thì xe số thứ tự lớn lùi lại nhường. Chỉ đi xuyên khi ở xa ngoài tầm nhìn hoặc kẹt rất lâu.
+- Tuyết: phủ đúng 2 mặt dốc / mặt mái bằng. Vệt bánh xe trên tuyết mờ dần trong 50 giây (bộ đệm 700 đoạn, cập nhật 8 lần/giây).
 
----
-
-## 6. Những gì đã sửa trong bản này (09/12/2026)
-
-**Góc nhìn V (3D)**
-- Tỉ lệ nhà, cửa, tầng, người, xe đúng thực tế (ZS / PS). Tường và cửa chung cư cao đúng tầng.
-- Xe là khối 3D thật: không chìm xuống đường, không còn "tờ giấy", xe đỗ không xoay theo camera.
-- Thùng rác, trụ nước, ghế, đèn đường... là khối 3D đặt đúng chỗ, không lệch / lơ lửng / xoay theo người.
-- Mưa, tuyết rơi từ trên xuống. Đèn xe bật được và có chùm sáng.
-- Ở trên lầu không nhìn thấy thế giới bên dưới (cả isometric lẫn 3D). Tên NPC bên ngoài không hiện xuyên tường.
-- Nhẹ hơn nhiều: không còn raytrace lại sprite xe / đồ vật mỗi lần xoay camera (nguyên nhân chính gây lag gấp 3 và giật khi kéo chuột phải).
-- Người lái + người ngồi sau xe máy ngồi đúng yên, thấy rõ 2 người.
-
-**Lối chơi**
-- Bóng đèn xe dính đúng vào đèn trên thân xe (dùng cùng góc 32 hướng với hình xe), đúng độ cao cho xe máy và ô tô, không rung khi đổi hướng.
-- Không còn xe máy chạy không người. Người bị tông xong thì lên lại xe. Xe mất người lái thì tự đỗ.
-- NPC kẹt (bước tại chỗ / quay đầu liên tục) được đi xuyên tạm thời, thoát ra chỗ trống thì tắt.
-- NPC có người nhanh người chậm (`spdK`) khi rượt đuổi / bỏ chạy.
-- Chạy (Shift) không xuyên tường nữa: bước đi chia nhỏ ≤ 3px.
-- Tương tác (nói chuyện, lên xe, cạy gara...) cần đủ gần và không có tường / hàng rào chắn (`losOK`).
-- Xe máy quay về phía camera: vẽ người trước, xe sau, nên yếm và tay lái che chân đúng chiều sâu. Người ngồi sau ngồi cao hơn một chút để thấy rõ.
-- NPC cầm ly / túi / kem / điện thoại / bóng bay dùng tư thế cầm đồ (không vung đồ theo tay).
-
-**Cửa, thang máy, gara**
-- 3 loại cửa: kính tự động (cửa hàng mặt kính, trượt 2 cánh), cửa 2 cánh (toà nhà lớn), cửa 1 cánh (nhà dân). Cánh cửa lật vào trong và chỉ thấy qua lỗ cửa, không vẽ đè lên tường nhà.
-- NPC chỉ làm cửa mở khi thật sự đi vào / ra toà nhà đó. Người chơi đến gần thì cửa luôn mở.
-- Đèn cửa sổ / cửa kính ban đêm vẽ trước khe cửa và ghép đúng phép biến đổi (không lệch, không đè).
-- Thang máy: bấm tầng → "ting" → cửa đóng → chạy → "ting tong" → cửa mở. Đứng gần thì cửa tự mở.
-- Gara: đặt bằng mặt tiền nhà (không nhô ra sát đường). Cạy khoá xong là gara rỗng, đi vào được. Đứng trong thì gara chuyển sang dạng cắt (không mái) để không bị vẽ đè. Muốn lấy xe thì bẻ khoá xe (lockpick) bên trong.
-
-**Mới**
-- Studio làm phim (mục 5).
-
----
+**Lần 1 (09/12/2026)**
+- Tỉ lệ nhà / người / xe trong góc nhìn V, mưa tuyết rơi đúng, đèn xe, trên lầu không thấy bên dưới, Shift không xuyên tường, xe máy không người, NPC kẹt tự thoát, tốc độ NPC khác nhau, tương tác cần không bị tường chắn, tư thế cầm đồ, 3 loại cửa, thang máy có cửa + chuông, gara đi vào được, đèn cửa sổ đêm không lệch.
 
 ## 7. Việc còn có thể làm tiếp
 
-- Đèn cửa sổ ban đêm trong góc nhìn 3D (texture phát sáng theo `W.wins`).
-- Đồ cầm trên tay NPC trong góc nhìn 3D (hiện chỉ vẽ ở isometric).
-- Studio: thêm xe làm "diễn viên" (lái theo đường), dòng thời gian kéo thả, nhạc nền, ghi tiếng vào video.
-- Cửa phòng (`rdoor`) trong chung cư: thêm loại cửa trượt cho văn phòng.
-- Kiểm tra lại cảm giác 2.5D của xe xếp lớp khi camera rất thấp (POV): có thể tăng số bản sao mỗi lát lên 6.
+- Đèn cửa sổ ban đêm trong góc nhìn 3D.
+- Đồ cầm trên tay NPC trong góc nhìn 3D.
+- Studio: xe làm "diễn viên" (lái theo đường), nhạc nền theo cảm xúc cảnh, nhiều kiểu dàn dựng (ngồi bàn, đi song song), chuyển cảnh mờ dần.
+- `studio_tool`: thêm lựa chọn giọng VieNeu local.
 
 ## 8. Cách test nhanh
 
